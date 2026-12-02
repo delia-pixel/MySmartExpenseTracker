@@ -1,0 +1,17 @@
+﻿transaction_id,transaction_date,description,amount,transaction_type,custom_category,category_name,category_type,account_name
+6,2026-11-24,T&T Supermarket,13.66,expense,,Food & Grocery,expense,Credit Card
+9,2026-11-21,Green Fresh Supermarket,10.41,income,Refund,Other,income,Cash
+4,2026-11-21,My salary,3000.0,income,,Salary,income,Checking
+8,2026-11-20,Metro,10.71,expense,,Food & Grocery,expense,Credit Card
+2,2026-11-18,Winter accessories,200.0,expense,,Shopping,expense,Credit Card
+1,2026-11-18,Cinema tickets,60.0,expense,,Entertainment,expense,Credit Card
+10,2026-11-14,Popupgiant.Com,158.2,expense,,Shopping,expense,Savings
+17,2026-11-11,Amazon-Stool bar,237.29,expense,,Housing,expense,Credit Card
+5,2026-11-04,African BBQ House,33.9,expense,,Food & Grocery,expense,Checking
+14,2026-10-30,Mandarin buffet,110.75,expense,,Food & Grocery,expense,Savings
+7,2026-10-24,Food Basics,45.4,expense,,Food & Grocery,expense,Credit Card
+15,2026-09-22,Pizza Pizza,25.15,expense,,Food & Grocery,expense,Credit Card
+13,2026-08-11,Champs Afro,50.0,expense,,Food & Grocery,expense,Credit Card
+11,2026-07-29,Marche Afrique mont bleu,41.46,expense,,Food & Grocery,expense,Credit Card
+12,2026-07-04,Marche Afrique Mont Bleu,52.82,expense,,Food & Grocery,expense,Credit Card
+16,2026-06-08,STO Transport,62.0,expense,,Transportation,expense,Checking

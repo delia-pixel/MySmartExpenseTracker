@@ -1,56 +1,305 @@
 {% extends 'base.html' %}
 {% block content %}
-<h1>Financial Overview</h1>
-<p class="muted">Your income, expenses and spending patterns in one place.</p>
-<section class="cards">
-  <article><span>Total income</span>
-    <h2>{{ total_income }}</h2>
-  </article>
-  <article><span>Total expenses</span>
-    <h2>{{ total_expenses }}</h2>
-  </article>
-  <article><span>Net balance</span>
-    <h2>{{ net_balance }}</h2>
-  </article>
-  <article><span>Transactions</span>
-    <h2>{{ transaction_count }}</h2>
-  </article>
-</section>
-<!-- <section class="charts">
-  <article>
-    <h2>Monthly income vs expenses</h2>
-    {% if monthly_chart_html %}{{ monthly_chart_html|safe }}{% else %}<p class="muted">Monthly chart will appear here.
-    </p>{% endif %}
-  </article>
-  <article>
-    <h2>Expenses by category</h2>
-    {% if category_chart_html %}{{ category_chart_html|safe }}{% else %}<p class="muted">Category chart will appear
-      here.</p>{% endif %}
-  </article>
-</section>
-<article>
-  <h2>Recent transactions</h2>
-  {% if recent %}
-  <div class="table-wrap">
+<style>
+  .finance-dashboard {
+    color: #334155;
+  }
+
+  .finance-dashboard h1,
+  .finance-dashboard h2 {
+    color: #172b40;
+    margin: 0 0 12px;
+  }
+
+  .finance-dashboard h2 {
+    font-size: 18px;
+  }
+
+  .dash-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+
+  .dash-header p {
+    margin: 0;
+    color: #64748b;
+  }
+
+  .dash-filter {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+    gap: 12px;
+    align-items: end;
+    margin-bottom: 20px;
+  }
+
+  .dash-filter label {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+  }
+
+  .dash-filter input,
+  .dash-filter select {
+    width: 100%;
+    height: 42px;
+    box-sizing: border-box;
+    margin: 0;
+  }
+
+  .dash-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .dash-actions button {
+    margin: 0;
+    height: 42px;
+  }
+
+  .dash-kpis {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+
+  .dash-card {
+    background: #fff;
+    border: 1px solid #dbe3ed;
+    border-radius: 12px;
+    padding: 18px;
+    min-width: 0;
+    box-sizing: border-box;
+  }
+
+  .dash-kpi {
+    border-top: 3px solid #2563eb;
+  }
+
+  .dash-kpi.income {
+    border-top-color: #0d9488;
+  }
+
+  .dash-kpi.expense {
+    border-top-color: #d97706;
+  }
+
+  .dash-kpi.rate {
+    border-top-color: #6366f1;
+  }
+
+  .dash-label {
+    font-size: 13px;
+    color: #64748b;
+  }
+
+  .dash-value {
+    font-size: clamp(18px, 2vw, 28px);
+    font-weight: 700;
+    margin: 10px 0;
+    overflow-wrap: anywhere;
+  }
+
+  .dash-income {
+    color: #0d9488;
+  }
+
+  .dash-expense {
+    color: #b45309;
+  }
+
+  .dash-negative {
+    color: #b91c1c;
+  }
+
+  .dash-secondary {
+    display: flex;
+    gap: 24px;
+    flex-wrap: wrap;
+    margin: 0 0 18px;
+  }
+
+  .dash-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 18px;
+  }
+
+  .dash-chart {
+    overflow: hidden;
+  }
+
+  .dash-chart p {
+    font-size: 13px;
+    color: #64748b;
+    margin: 0;
+  }
+
+  .dash-insights {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+  }
+
+  .dash-insight {
+    padding: 14px;
+    border-left: 3px solid #2563eb;
+    background: #f8fafc;
+    border-radius: 6px;
+  }
+
+  .dash-insight.success {
+    border-color: #0d9488;
+  }
+
+  .dash-insight.warning {
+    border-color: #d97706;
+  }
+
+  .dash-insight p {
+    margin: 6px 0 0;
+    font-size: 14px;
+  }
+
+  .dash-table {
+    overflow-x: auto;
+    margin-top: 18px;
+  }
+
+  .dash-table table {
+    width: 100%;
+  }
+
+  .dash-empty {
+    padding: 35px;
+    text-align: center;
+    color: #64748b;
+  }
+
+  @media(max-width:900px) {
+
+    .dash-kpis,
+    .dash-filter {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .dash-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media(max-width:480px) {
+
+    .dash-kpis,
+    .dash-filter {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
+<div class="finance-dashboard">
+  <form method="GET" action="{{ url_for('home') }}" class="dash-filter dash-card">
+    <label>From<input type="date" name="start_date" value="{{ filters.start_date }}"></label>
+    <label>To<input type="date" name="end_date" value="{{ filters.end_date }}"></label>
+    <label>Account<select name="account_id">
+        <option value="">All accounts</option>{% for account in accounts %}<option value="{{ account.account_id }}" {%
+          if filters.account_id==account.account_id|string %}selected{% endif %}>{{ account.account_name }}</option>{%
+        endfor %}
+      </select></label>
+    <div class="dash-actions"><button type="submit">Apply</button><a href="{{ url_for('home') }}">Reset</a></div>
+  </form>
+  <div class="dash-kpis">
+    <section class="dash-card dash-kpi income">
+      <div class="dash-label">Total balance</div>
+      <div class="dash-value dash-income">${{ '{:,.2f}'.format(kpis.total_income) }}</div>
+      <div class="dash-label">{{ kpis.income_count }} income transactions</div>
+    </section>
+    <section class="dash-card dash-kpi expense">
+      <div class="dash-label">Total expenses</div>
+      <div class="dash-value dash-expense">${{ '{:,.2f}'.format(kpis.total_expenses) }}</div>
+      <div class="dash-label">{{ kpis.expense_count }} expense transactions</div>
+    </section>
+    <section class="dash-card dash-kpi">
+      <div class="dash-label">Net cash flow</div>
+      <div class="dash-value {{ 'dash-negative' if kpis.net_cash_flow < 0 else 'dash-income' }}">${{
+        '{:,.2f}'.format(kpis.net_cash_flow) }}</div>
+      <div class="dash-label">Income minus expenses</div>
+    </section>
+    <section class="dash-card dash-kpi rate">
+      <div class="dash-label">Savings rate</div>
+      <div class="dash-value">{{ '{:.1f}%'.format(kpis.savings_rate) if kpis.savings_rate is not none else 'N/A' }}
+      </div>
+      <div class="dash-label">Share of recorded income retained</div>
+    </section>
+  </div>
+  <div class="dash-secondary"><span>Total transactions: <strong>{{ kpis.transaction_count
+        }}</strong></span><span>Average expense: <strong>${{ '{:,.2f}'.format(kpis.average_expense) }}</strong></span>
+  </div>
+  {% if charts %}
+  <div class="dash-grid">
+    <section class="dash-card dash-chart">
+      <h2>Income vs expenses</h2>
+      <p>Monthly comparison of recorded cash flows</p>{{ charts.income_expense|safe }}
+    </section>
+    <section class="dash-card dash-chart">
+      <h2>Expenses by category</h2>
+      <p>Share of total spending</p>{% if kpis.expense_count %}{{ charts.expense_category|safe }}{% else %}<div
+        class="dash-empty">No expenses in this period.</div>{% endif %}
+    </section>
+    <section class="dash-card dash-chart">
+      <h2>Net cash flow trend</h2>
+      <p>Monthly surplus or deficit</p>{{ charts.net_cash_flow|safe }}
+    </section>
+    <section class="dash-card dash-chart">
+      <h2>Top spending categories</h2>
+      <p>Five largest expense categories</p>{% if kpis.expense_count %}{{ charts.top_expenses|safe }}{% else %}<div
+        class="dash-empty">No expenses in this period.</div>{% endif %}
+    </section>
+  </div>
+  {% else %}<section class="dash-card dash-empty">No transactions match the selected filters. Try another date range or
+    account.</section>{% endif %}
+  <section class="dash-card">
+    <h2>Smart financial insights</h2>
+    <div class="dash-insights">{% for insight in insights %}<div class="dash-insight {{ insight.type }}"><strong>{{
+          insight.title }}</strong>
+        <p>{{ insight.message }}</p>
+      </div>{% else %}<p>No additional insights for this selection.</p>{% endfor %}</div>
+    <p class="dash-label">Monthly comparisons use recorded transactions only; partial months may not be comparable.</p>
+  </section>
+  <section class="dash-card dash-table">
+    <div class="dash-header">
+      <h2>Recent transactions</h2><a href="{{ url_for('transactions') }}">View all transactions</a>
+    </div>
     <table>
       <thead>
         <tr>
           <th>Date</th>
           <th>Description</th>
-          <th>Type</th>
+          <th>Category</th>
+          <th>Account</th>
           <th>Amount</th>
         </tr>
       </thead>
-      <tbody>{% for t in recent %}<tr>
-          <td>{{ t.date }}</td>
+      <tbody>{% for t in recent_transactions %}<tr>
+          <td>{{ t.transaction_date.strftime('%Y-%m-%d') }}</td>
           <td>{{ t.description }}</td>
-          <td>{{ t.transaction_type|capitalize }}</td>
-          <td>{{ t.amount_cents }}</td>
+          <td>{{ t.category_name }}{% if t.category_name == 'Other' and t.custom_category %} — {{ t.custom_category }}{%
+            endif %}</td>
+          <td>{{ t.account_name }}</td>
+          <td class="{{ 'dash-income' if t.transaction_type == 'income' else 'dash-expense' }}">{{ '+' if
+            t.transaction_type == 'income' else '−' }}${{ '{:,.2f}'.format(t.amount) }}</td>
+        </tr>{% else %}<tr>
+          <td colspan="5">No transactions found.</td>
         </tr>{% endfor %}</tbody>
     </table>
-  </div>
-  {% else %}<p>No transactions yet. <a href="{{ url_for('add_transaction') }}">Add your first transaction.</a></p>{%
-  endif %}
-  <p><a href="{{ url_for('transactions') }}">View all transactions</a></p>
-</article> -->
+  </section>
+  <p class="dash-label">Net cash flow reflects recorded transactions, not actual bank balances.</p>
+</div>
 {% endblock %}

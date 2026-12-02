@@ -186,8 +186,9 @@ button,
 }
 
 .delete-btn {
-  background-color: #dc2626;
-  color: white;
+  /* background-color: #dc2626; */
+  background: transparent;
+  color: #dc2626;
   border: none;
   padding: 6px 12px;
   border-radius: 5px;
@@ -195,7 +196,9 @@ button,
 }
 
 .delete-btn:hover {
-  background-color: #b91c1c;
+  background-color: #eb7474;
+  color: white;
+  transition: background-color 0.3s ease;
 }
 .receipt-section {
   padding: 20px;
@@ -409,4 +412,223 @@ button,
   .transaction-layout > .transaction-details {
     padding: 16px;
   }
+}
+
+/* Search and sorting */
+
+.search-sort-controls {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: 16px;
+  align-items: end;
+  margin: 16px 0;
+}
+
+.search-sort-controls input,
+.search-sort-controls select {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.results-summary {
+  margin: 20px 0 12px;
+  color: #64748b;
+  font-size: 14px;
+}
+
+/* Pagination */
+
+.pagination-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 20px 0;
+}
+
+.pagination-info {
+  font-size: 14px;
+  color: #64748b;
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pagination a,
+.pagination span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  padding: 8px 12px;
+  border: 1px solid #dbe3ed;
+  border-radius: 6px;
+  font-size: 14px;
+  text-decoration: none;
+  color: #334155;
+  background: white;
+  box-sizing: border-box;
+}
+
+.pagination a:hover {
+  background: #f1f5f9;
+}
+
+.pagination a.active {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: white;
+  font-weight: 600;
+}
+
+.pagination .disabled {
+  color: #94a3b8;
+  background: #f8fafc;
+  cursor: not-allowed;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 40px 20px;
+  color: #64748b;
+}
+
+@media (max-width: 768px) {
+  .search-sort-controls {
+    grid-template-columns: 1fr;
+  }
+
+  .pagination-container {
+    flex-direction: column;
+    align-items: center;
+  }
+}
+
+.search-sort-controls {
+  display: grid;
+  grid-template-columns:
+    minmax(180px, 2fr)
+    minmax(130px, 1fr)
+    minmax(100px, 0.8fr)
+    auto;
+  gap: 16px;
+  align-items: end;
+  margin: 16px 0;
+}
+
+.search-sort-controls label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  font-weight: 500;
+  min-width: 0;
+}
+
+.search-sort-controls input,
+.search-sort-controls select {
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  box-sizing: border-box;
+}
+
+.filter-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.apply-filter-btn,
+.clear-filter-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 44px;
+  padding: 0 16px;
+  margin: 0;
+  border-radius: 8px;
+  box-sizing: border-box;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.apply-filter-btn {
+  background: #2563eb;
+  border: 1px solid #2563eb;
+  color: white;
+}
+
+.apply-filter-btn:hover {
+  background: #1d4ed8;
+}
+
+.clear-filter-btn {
+  background: white;
+  border: 1px solid #cbd5e1;
+  color: #475569;
+}
+
+.clear-filter-btn:hover {
+  background: #f1f5f9;
+}
+
+@media (max-width: 900px) {
+  .search-sort-controls {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .search-sort-controls {
+    grid-template-columns: 1fr;
+  }
+
+  .filter-actions > * {
+    flex: 1;
+  }
+}
+
+.transaction-page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+}
+
+.transaction-page-header h1 {
+  margin: 0;
+}
+
+.export-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 18px;
+  background: #ffffff;
+  border: 1px solid #0d9488;
+  border-radius: 8px;
+  color: #0d9488;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.export-btn:hover {
+  background: #f0fdfa;
+  color: #0f766e;
+  text-decoration: none;
 }

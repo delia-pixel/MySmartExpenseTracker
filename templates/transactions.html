@@ -1,11 +1,21 @@
 {% extends 'base.html' %}
 
 {% block content %}
+<div class="transaction-page-header">
 
-<h1>Transaction history</h1>
+    <h1>Transaction history</h1>
 
+    <a href="{{ url_for('transactions',
+                        export='csv',
+                        **query_params) }}" class="export-btn">
+
+        Export CSV
+
+    </a>
+
+</div>
 <article>
-    <form method="GET" class="filters">
+    <form method="GET" class="filters" action="{{ url_for('transactions') }}" id="transaction-filter-form">
         <label>
             Account
             <select name="account_id">
@@ -59,8 +69,62 @@
             <input type="date" name="end_date" value="{{ filters.end_date }}">
         </label>
 
-        <button type="submit">Filter</button>
-        <a href="{{ url_for('transactions') }}">Clear</a>
+        <div class="search-sort-controls">
+
+            <label for="search">
+                Search transactions
+
+                <input type="search" id="search" name="search" value="{{ keyword }}"
+                    placeholder="Search description, category, account...">
+            </label>
+
+            <label for="sort_by">
+                Sort by
+
+                <select id="sort_by" name="sort_by">
+
+                    {% set sort_options = {
+                    'date_desc': 'Newest first',
+                    'date_asc': 'Oldest first',
+                    'amount_desc': 'Highest amount',
+                    'amount_asc': 'Lowest amount',
+                    'description_asc': 'Description A-Z',
+                    'description_desc': 'Description Z-A'
+                    } %}
+
+                    {% for value, label in sort_options.items() %}
+
+                    <option value="{{ value }}" {% if sort_by==value %}selected{% endif %}>
+                        {{ label }}
+                    </option>
+
+                    {% endfor %}
+
+                </select>
+            </label>
+
+            <label for="per_page">
+                Rows per page
+
+                <select id="per_page" name="per_page">
+
+                    {% for size in [10, 25, 50] %}
+
+                    <option value="{{ size }}" {% if pagination.per_page==size %} selected {% endif %}>
+                        {{ size }}
+                    </option>
+
+                    {% endfor %}
+
+                </select>
+            </label>
+
+        </div>
+        <div class="filter-actions">
+            <button type="submit">Filter</button>
+            <a href="{{ url_for('transactions') }}">Clear</a>
+        </div>
+
 
     </form>
 </article>
@@ -122,14 +186,146 @@
                     </div>
                 </td>
             </tr>
+            {%else%}
+            <tr>
+                <td colspan="8">No matching transactions.</td>
+            </tr>
             {% endfor %}
         </tbody>
     </table>
+    <div class="pagination-container">
+
+        <div class="pagination-info">
+
+            Showing {{ pagination.start }}
+            to {{ pagination.end }}
+            of {{ pagination.total_transactions }}
+            transactions
+
+        </div>
+
+        {% if pagination.total_pages > 1 %}
+
+        <nav class="pagination" aria-label="Transaction pages">
+
+            {% if pagination.has_previous %}
+
+            <a href="{{ url_for(
+                    'transactions',
+                    page=1,
+                    **query_params
+                ) }}">
+                First
+            </a>
+
+            <a href="{{ url_for(
+                    'transactions',
+                    page=pagination.page - 1,
+                    **query_params
+                ) }}">
+                Previous
+            </a>
+
+            {% else %}
+
+            <span class="disabled">First</span>
+            <span class="disabled">Previous</span>
+
+            {% endif %}
+
+
+            {% for page_number in range(
+            [1, pagination.page - 2] | max,
+            [
+            pagination.total_pages + 1,
+            pagination.page + 3
+            ] | min
+            ) %}
+
+            <a href="{{ url_for(
+                        'transactions',
+                        page=page_number,
+                        **query_params
+                    ) }}" class="{{ 'active' if page_number == pagination.page else '' }}" {% if
+                page_number==pagination.page %} aria-current="page" {% endif %}>
+                {{ page_number }}
+            </a>
+
+            {% endfor %}
+
+
+            {% if pagination.has_next %}
+
+            <a href="{{ url_for(
+                    'transactions',
+                    page=pagination.page + 1,
+                    **query_params
+                ) }}">
+                Next
+            </a>
+
+            <a href="{{ url_for(
+                    'transactions',
+                    page=pagination.total_pages,
+                    **query_params
+                ) }}">
+                Last
+            </a>
+
+            {% else %}
+
+            <span class="disabled">Next</span>
+            <span class="disabled">Last</span>
+
+            {% endif %}
+
+        </nav>
+
+        {% endif %}
+
+    </div>
+
+    <div class="results-summary">
+
+        <strong>
+            {{ pagination.total_transactions }}
+            transaction(s) found
+        </strong>
+
+        {% if keyword %}
+        <span>
+            — Search results for "{{ keyword }}"
+        </span>
+        {% endif %}
+
+    </div>
 
     {% else %}
     <p>No matching transactions.</p>
     {% endif %}
 
 </article>
+
+<script>
+    const searchInput = document.getElementById("search");
+    const filterForm = document.getElementById(
+        "transaction-filter-form"
+    );
+
+    if (searchInput && filterForm) {
+
+        const appliedSearch = searchInput.value.trim();
+
+        searchInput.addEventListener("input", function () {
+
+            if (this.value.trim() === "" && appliedSearch !== "") {
+
+                filterForm.requestSubmit();
+
+            }
+        });
+    }
+
+</script>
 
 {% endblock %}

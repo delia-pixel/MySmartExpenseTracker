@@ -8,6 +8,24 @@ from PIL import Image, UnidentifiedImageError, ImageOps
 import base64
 from io import BytesIO
 from receipt_ocr import process_receipt
+from transaction_utils import (
+    search_transactions,
+    sort_transactions,
+    paginate_transactions,
+    export_transactions_csv
+)
+
+import plotly.io as pio
+
+from analytics import (
+    load_transactions,
+    calculate_kpis,
+    income_expense_chart,
+    expense_category_chart,
+    net_cash_flow_chart,
+    top_expenses_chart,
+    generate_insights
+)
 
 app= Flask(__name__)
 
@@ -19,50 +37,86 @@ MAX_IMAGE_PIXELS = 12_000_000
 
 
 @app.route("/")
+@app.route("/")
 def home():
+
+    filters = {
+        "start_date": request.args.get("start_date", ""),
+        "end_date": request.args.get("end_date", ""),
+        "account_id": request.args.get("account_id", "")
+    }
+
+    # Load filtered transactions
+    df = load_transactions(
+        start_date=filters["start_date"],
+        end_date=filters["end_date"],
+        account_id=filters["account_id"]
+    )
+
+    # Calculate financial metrics
+    kpis = calculate_kpis(df)
+
+    # Generate financial insights
+    insights = generate_insights(df)
+
+    # Retrieve available accounts
     conn = get_db_connection()
 
-    # Calculate total amount for each transaction type
-    totals = conn.execute("""
-        SELECT
-            transaction_type,
-            SUM(amount) AS total
-        FROM transactions
-        GROUP BY transaction_type
-    """).fetchall()
+    try:
+        accounts = conn.execute("""
+            SELECT *
+            FROM accounts
+            ORDER BY account_name
+        """).fetchall()
 
-    # Initialize totals
-    total_income = 0
-    total_expenses = 0
+    finally:
+        conn.close()
 
-    # Separate income and expense totals
-    for t in totals:
-        if t["transaction_type"] == "income":
-            total_income = t["total"]
-        elif t["transaction_type"] == "expense":
-            total_expenses = t["total"]
+    # Convert Plotly figures into HTML
+    charts = {}
 
-    # Calculate net balance
-    net_balance = total_income - total_expenses
+    if not df.empty:
 
-    # Count all transactions
-    result = conn.execute("""
-        SELECT COUNT(*) AS transaction_count
-        FROM transactions
-    """).fetchone()
+        figures = {
+            "income_expense": income_expense_chart(df),
+            "expense_category": expense_category_chart(df),
+            "net_cash_flow": net_cash_flow_chart(df),
+            "top_expenses": top_expenses_chart(df)
+        }
 
-    transaction_count = result["transaction_count"]
+        for name, figure in figures.items():
 
-    # Close database connection
-    conn.close()
+            charts[name] = pio.to_html(
+                figure,
+                full_html=False,
+                include_plotlyjs=(
+                    True if name == "income_expense" else False
+                ),
+                config={
+                    "responsive": True,
+                    "displaylogo": False,
+                    "displayModeBar": "hover"
+                }
+            )
 
-    # Pass calculated values to the dashboard template
+    # Retrieve five most recent matching transactions
+    recent_transactions = (
+    df.sort_values(
+        "transaction_id",
+        ascending=False
+    )
+    .head(5)
+    .to_dict("records")
+)
+
     return render_template(
         "index.html",
-        total_income=total_income,
-        total_expenses=total_expenses,
-        net_balance=net_balance,
-        transaction_count=transaction_count
+        kpis=kpis,
+        charts=charts,
+        insights=insights,
+        accounts=accounts,
+        filters=filters,
+        recent_transactions=recent_transactions
     )
 
 
@@ -76,6 +130,14 @@ def transactions():
         "start_date": request.args.get("start_date", ""),
         "end_date": request.args.get("end_date", "")
     }
+
+    keyword = request.args.get("search", "").strip()
+
+    sort_by = request.args.get("sort_by", "date_desc")
+
+    page = request.args.get("page", 1, type=int)
+
+    per_page = request.args.get("per_page", 10, type=int)
 
     conn = get_db_connection()
 
@@ -141,18 +203,49 @@ def transactions():
 
     query += " ORDER BY t.transaction_date DESC, t.transaction_id DESC"
 
-    transactions_list=conn.execute(query, params).fetchall()
+    transactions_list = conn.execute(
+        query, params
+    ).fetchall()
 
     conn.close()
 
-   
+    # 1. Search
+    transactions_list = search_transactions(
+        transactions_list, keyword
+    )
+
+    # 2. Sort
+    transactions_list = sort_transactions(
+        transactions_list, sort_by
+    )
+
+    # 2. Export to CSV (if requested)
+    if request.args.get("export") == "csv":
+        return export_transactions_csv(transactions_list)
+
+    # 3. Paginate
+    pagination = paginate_transactions(
+        transactions_list, page, per_page
+    )
+
+    # Preserve parameters when navigating between pages
+    query_params = {
+        **filters,
+        "search": keyword,
+        "sort_by": sort_by,
+        "per_page": pagination["per_page"]
+    }
 
     return render_template(
         "transactions.html",
         accounts=accounts,
-        transactions=transactions_list,
+        transactions=pagination["transactions"],
         categories=categories,
-        filters=filters
+        filters=filters,
+        keyword=keyword,
+        sort_by=sort_by,
+        pagination=pagination,
+        query_params=query_params
     )
 
 def render_add_transaction_form(
