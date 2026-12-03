@@ -118,7 +118,7 @@ def calculate_kpis(df):
     savings_rate = (
         net_cash_flow / total_income * 100
         if total_income > 0
-        else None
+        else 0
     )
 
     # Avoid returning NaN when there are no expense transactions
