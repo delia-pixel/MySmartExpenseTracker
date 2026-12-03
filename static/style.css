@@ -109,9 +109,9 @@ select {
   border-radius: 7px;
   font: inherit;
 }
-form:not(.filters):not(.inline) {
+/* form:not(.filters):not(.inline) {
   max-width: 520px;
-}
+} */
 button,
 .button {
   display: inline-block;

@@ -265,14 +265,7 @@
   </div>
   {% else %}<section class="dash-card dash-empty">No transactions match the selected filters. Try another date range or
     account.</section>{% endif %}
-  <section class="dash-card">
-    <h2>Smart financial insights</h2>
-    <div class="dash-insights">{% for insight in insights %}<div class="dash-insight {{ insight.type }}"><strong>{{
-          insight.title }}</strong>
-        <p>{{ insight.message }}</p>
-      </div>{% else %}<p>No additional insights for this selection.</p>{% endfor %}</div>
-    <p class="dash-label">Monthly comparisons use recorded transactions only; partial months may not be comparable.</p>
-  </section>
+
   <section class="dash-card dash-table">
     <div class="dash-header">
       <h2>Recent transactions</h2><a href="{{ url_for('transactions') }}">View all transactions</a>
@@ -300,6 +293,5 @@
         </tr>{% endfor %}</tbody>
     </table>
   </section>
-  <p class="dash-label">Net cash flow reflects recorded transactions, not actual bank balances.</p>
 </div>
 {% endblock %}

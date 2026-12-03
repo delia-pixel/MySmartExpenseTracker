@@ -24,7 +24,7 @@ from analytics import (
     expense_category_chart,
     net_cash_flow_chart,
     top_expenses_chart,
-    generate_insights
+    
 )
 
 app= Flask(__name__)
@@ -36,7 +36,6 @@ ALLOWED_IMAGE_FORMATS = {"JPEG", "PNG"}
 MAX_IMAGE_PIXELS = 12_000_000
 
 
-@app.route("/")
 @app.route("/")
 def home():
 
@@ -55,9 +54,6 @@ def home():
 
     # Calculate financial metrics
     kpis = calculate_kpis(df)
-
-    # Generate financial insights
-    insights = generate_insights(df)
 
     # Retrieve available accounts
     conn = get_db_connection()
@@ -113,7 +109,6 @@ def home():
         "index.html",
         kpis=kpis,
         charts=charts,
-        insights=insights,
         accounts=accounts,
         filters=filters,
         recent_transactions=recent_transactions
@@ -133,7 +128,7 @@ def transactions():
 
     keyword = request.args.get("search", "").strip()
 
-    sort_by = request.args.get("sort_by", "date_desc")
+    sort_by = request.args.get("sort_by", "recently_added")
 
     page = request.args.get("page", 1, type=int)
 
@@ -201,7 +196,7 @@ def transactions():
     # print(query)
     # print(params)   
 
-    query += " ORDER BY t.transaction_date DESC, t.transaction_id DESC"
+    query += " ORDER BY t.transaction_id DESC"
 
     transactions_list = conn.execute(
         query, params
@@ -526,6 +521,8 @@ def file_too_large(error):
     return render_add_transaction_form(
         upload_error="The upload exceeds the 10 MB request limit."
     ), 413
+
+
 
 if __name__ == "__main__":
     app.run(debug=True)

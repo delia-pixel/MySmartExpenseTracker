@@ -5,6 +5,7 @@ import plotly.graph_objects as go
 from database import get_db_connection
 
 
+# Consistent color palette across dashboard visualizations
 INCOME_COLOR = "#0D9488"
 EXPENSE_COLOR = "#F59E0B"
 NET_COLOR = "#2563EB"
@@ -26,8 +27,11 @@ def load_transactions(
     end_date=None,
     account_id=None
 ):
+    """Retrieve and prepare transaction data for financial analysis."""
+
     conn = get_db_connection()
 
+    # Join transactions with their associated categories and accounts
     query = """
         SELECT
             t.transaction_id,
@@ -49,6 +53,8 @@ def load_transactions(
 
     params = []
 
+    # Dynamically apply optional filters using parameterized queries
+    # to prevent SQL injection
     if start_date:
         query += " AND t.transaction_date >= ?"
         params.append(start_date)
@@ -61,6 +67,8 @@ def load_transactions(
         query += " AND t.account_id = ?"
         params.append(account_id)
 
+    # Load query results into a DataFrame and ensure the
+    # database connection is closed even if an error occurs
     try:
         df = pd.read_sql_query(
             query, conn, params=params
@@ -68,12 +76,15 @@ def load_transactions(
     finally:
         conn.close()
 
+    # Convert columns to appropriate data types for analysis
     df["transaction_date"] = pd.to_datetime(
         df["transaction_date"]
     )
 
     df["amount"] = pd.to_numeric(df["amount"])
 
+    # Extract year and month to support chronological aggregation
+    # without combining months from different years
     df["month"] = (
         df["transaction_date"]
         .dt.to_period("M")
@@ -84,7 +95,9 @@ def load_transactions(
 
 
 def calculate_kpis(df):
+    """Calculate key financial performance indicators."""
 
+    # Separate income and expense transactions
     income = df[
         df["transaction_type"] == "income"
     ]
@@ -97,20 +110,25 @@ def calculate_kpis(df):
 
     total_expenses = expenses["amount"].sum()
 
+    # Calculate the difference between recorded income and expenses
     net_cash_flow = total_income - total_expenses
 
+    # Calculate the percentage of income remaining after expenses.
+    # Return None when no income exists to avoid division by zero.
     savings_rate = (
         net_cash_flow / total_income * 100
         if total_income > 0
         else None
     )
 
+    # Avoid returning NaN when there are no expense transactions
     average_expense = (
         expenses["amount"].mean()
         if not expenses.empty
         else 0
     )
 
+    # Return financial indicators as a dictionary for the dashboard
     return {
         "total_income": float(total_income),
         "total_expenses": float(total_expenses),
@@ -122,9 +140,9 @@ def calculate_kpis(df):
         "average_expense": float(average_expense)
     }
 
-# Charts global styling function
 
 def style_chart(fig, height=350):
+    """Apply consistent styling to all dashboard charts."""
 
     fig.update_layout(
         template="plotly_white",
@@ -168,7 +186,11 @@ def style_chart(fig, height=350):
 
 
 def get_monthly_summary(df):
+    """Aggregate income, expenses and net cash flow by month."""
 
+    # Group transactions by month and type, then reshape the
+    # results into separate income and expense columns.
+    # Ensure both columns exist even if one transaction type is absent.
     monthly = (
         df.groupby(
             ["month", "transaction_type"]
@@ -182,9 +204,8 @@ def get_monthly_summary(df):
         .sort_index()
     )
 
-    # Include missing months between the first
-    # and last recorded transaction.
-
+    # Include missing months between the first and last recorded
+    # transaction to maintain a continuous monthly timeline
     if not monthly.empty:
 
         months = pd.period_range(
@@ -201,6 +222,7 @@ def get_monthly_summary(df):
 
     monthly = monthly.reset_index()
 
+    # Calculate the net cash flow for each month
     monthly["net_cash_flow"] = (
         monthly["income"] - monthly["expense"]
     )
@@ -209,11 +231,13 @@ def get_monthly_summary(df):
 
 
 def income_expense_chart(df):
+    """Create a grouped bar chart comparing monthly income and expenses."""
 
     monthly = get_monthly_summary(df)
 
     fig = go.Figure()
 
+    # Add monthly income as the first bar series
     fig.add_trace(
         go.Bar(
             x=monthly["month"],
@@ -228,6 +252,7 @@ def income_expense_chart(df):
         )
     )
 
+    # Add monthly expenses as the second bar series
     fig.add_trace(
         go.Bar(
             x=monthly["month"],
@@ -242,6 +267,7 @@ def income_expense_chart(df):
         )
     )
 
+    # Display income and expense bars side by side for comparison
     fig.update_layout(
         barmode="group",
         bargap=0.30,
@@ -252,13 +278,15 @@ def income_expense_chart(df):
 
     return style_chart(fig)
 
-# Expense distribution chart by category
+
 def expense_category_chart(df):
+    """Create a donut chart showing expense distribution by category."""
 
     expenses = df[
         df["transaction_type"] == "expense"
     ]
 
+    # Aggregate expenses by category and rank them by total amount
     category_summary = (
         expenses.groupby("category_name")["amount"]
         .sum()
@@ -276,6 +304,7 @@ def expense_category_chart(df):
         color_discrete_sequence=CATEGORY_COLORS
     )
 
+    # Display each category's percentage contribution to total expenses
     fig.update_traces(
         textinfo="percent",
         marker=dict(
@@ -289,6 +318,7 @@ def expense_category_chart(df):
         )
     )
 
+    # Display total expenses at the center of the donut chart
     fig.add_annotation(
         text=f"Total expenses<br><b>${total:,.2f}</b>",
         x=0.5,
@@ -311,13 +341,15 @@ def expense_category_chart(df):
     return fig
 
 
-# Monthly net cash flow
 def net_cash_flow_chart(df):
+    """Visualize monthly net cash flow trends using a line chart."""
 
     monthly = get_monthly_summary(df)
 
     fig = go.Figure()
 
+    # Plot monthly net cash flow to identify financial
+    # surpluses, deficits and changes over time
     fig.add_trace(
         go.Scatter(
             x=monthly["month"],
@@ -339,6 +371,8 @@ def net_cash_flow_chart(df):
         )
     )
 
+    # Add a zero reference line to distinguish positive
+    # cash flow from negative cash flow
     fig.add_hline(
         y=0,
         line_dash="dash",
@@ -352,13 +386,16 @@ def net_cash_flow_chart(df):
 
     return style_chart(fig)
 
-# top 5 expense categories
+
 def top_expenses_chart(df):
+    """Display the five categories with the highest total expenses."""
 
     expenses = df[
         df["transaction_type"] == "expense"
     ]
 
+    # Aggregate expenses by category and select the five largest.
+    # Sort in ascending order for the horizontal bar chart.
     top_categories = (
         expenses.groupby("category_name")["amount"]
         .sum()
@@ -393,115 +430,3 @@ def top_expenses_chart(df):
     )
 
     return style_chart(fig)
-
-# Smart financial insights based on the user's transaction data
-def generate_insights(df):
-
-    insights = []
-
-    if df.empty:
-        return [{
-            "title": "Getting started",
-            "message": (
-                "Add transactions to discover "
-                "your financial insights."
-            ),
-            "type": "info"
-        }]
-
-    kpis = calculate_kpis(df)
-
-    expenses = df[
-        df["transaction_type"] == "expense"
-    ]
-
-    # Insight 1: Financial surplus or deficit
-
-    net = kpis["net_cash_flow"]
-
-    if net > 0:
-        insights.append({
-            "title": "Positive cash flow",
-            "message": (
-                f"You received ${net:,.2f} "
-                "more than you spent."
-            ),
-            "type": "success"
-        })
-
-    elif net < 0:
-        insights.append({
-            "title": "Negative cash flow",
-            "message": (
-                f"Your expenses exceeded your "
-                f"income by ${abs(net):,.2f}."
-            ),
-            "type": "warning"
-        })
-
-    # Insight 2: Largest expense category
-
-    if not expenses.empty:
-
-        category_totals = (
-            expenses.groupby("category_name")["amount"]
-            .sum()
-        )
-
-        top_category = category_totals.idxmax()
-
-        top_amount = category_totals.max()
-
-        percentage = (
-            top_amount / kpis["total_expenses"] * 100
-        )
-
-        insights.append({
-            "title": "Largest spending category",
-            "message": (
-                f"{top_category} represents "
-                f"{percentage:.1f}% of your expenses "
-                f"(${top_amount:,.2f})."
-            ),
-            "type": "info"
-        })
-
-    # Insight 3: Monthly spending comparison
-
-    monthly = get_monthly_summary(df)
-
-    if len(monthly) >= 2:
-
-        current = monthly.iloc[-1]
-        previous = monthly.iloc[-2]
-
-        if previous["expense"] > 0:
-
-            change = (
-                (current["expense"] - previous["expense"])
-                / previous["expense"] * 100
-            )
-
-            if change > 0:
-                direction = "increased"
-                insight_type = "warning"
-
-            elif change < 0:
-                direction = "decreased"
-                insight_type = "success"
-
-            else:
-                direction = "remained unchanged"
-                insight_type = "info"
-
-            insights.append({
-                "title": "Monthly spending comparison",
-                "message": (
-                    f"Recorded expenses for {current['month']} "
-                    f"compared with {previous['month']}: "
-                    f"{direction} ({abs(change):.1f}%)."
-                ),
-                "type": insight_type
-            })
-
-    return insights
