@@ -1,23 +1,52 @@
-# myExpenseTracker — frontend templates only
+## Installation and Setup
 
-These are Flask/Jinja HTML templates and CSS. They intentionally DO NOT include Flask routes, database code, validation, or chart generation: you will implement those yourself.
+### 1. Extract the Project
 
-Copy `templates/` and `static/` into your existing Flask project. No `app.py` is included.
+Extract the submitted ZIP file and open the project folder in Visual Studio Code.
 
-## Route endpoint names expected
-- `home` -> GET `/`
-- `transactions` -> GET `/transactions`
-- `add_transaction` -> GET/POST `/add-transaction`
-- `edit_transaction` -> GET/POST `/transactions/<int:transaction_id>/edit`
-- `delete_transaction` -> POST `/transactions/<int:transaction_id>/delete`
+### 2. Install Dependencies
 
-## Template variables
-- `index.html`: `totals` object/dict with `income`, `expenses`, `transaction_count`; `balance`; `recent` list; optional `monthly_chart_html` and `category_chart_html` (Plotly HTML fragments).
-- `transactions.html`: `transactions` list; `categories` dict keyed by `income` and `expense`; `filters` dict with `transaction_type`, `category`, `start_date`, `end_date`.
-- `transaction_form.html`: `transaction` object or None; `today` ISO date; `accounts` list; `categories` dict keyed by `income` and `expense`.
-- All templates use a `money` Jinja filter that expects **integer cents**, including `totals.income`, `totals.expenses`, `balance`, and `t.amount_cents`.
+Python 3 is installed, then run:
 
-## Plotly Express integration (to implement together)
-Generate figures in Python, then call `fig.to_html(full_html=False, include_plotlyjs='cdn')` and pass the fragments as `monthly_chart_html` and `category_chart_html` to `render_template`. This requires internet to load Plotly JS from CDN. For offline demos use `include_plotlyjs=True` for one figure.
+```bash
+pip install flask pandas plotly pillow pytesseract matplotlib notebook
+```
 
-Note: Only pass HTML created by your own Plotly figure to the `|safe` placeholders.
+## 3. Database
+
+The application uses SQLite to store financial transactions,
+accounts, and categories. The submitted database contains
+existing records for demonstration purposes.
+
+
+### 4. Configure Tesseract OCR (Optional)
+
+The receipt scanning functionality requires Tesseract OCR to be installed separately.
+
+The application is configured to use the following default Windows installation path:
+
+```text
+C:\Program Files\Tesseract-OCR\tesseract.exe
+```
+
+If Tesseract is installed in a different location, update the
+path in `receipt_ocr.py` or configure the `TESSERACT_CMD`
+environment variable.
+
+All other application functionalities can be used without
+installing the Tesseract OCR engine.
+
+### 5. Run the Application
+
+From the project root directory, execute:
+
+```bash
+python app.py
+```
+
+### 6. Access the Application
+
+Open a web browser and navigate to:
+
+http://127.0.0.1:5000
+
